@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Radar</title>
+    <meta name="description" content="Stay up to date with the latest Google BigQuery release notes, features, fixes, and deprecations. Select updates and tweet them easily.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Section -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-database database-icon"></i>
+                    <i class="fa-solid fa-bolt bolt-icon"></i>
+                </div>
+                <h2>BQ Release Radar</h2>
+            </div>
+
+            <!-- Stats Dashboard widget -->
+            <div class="stats-panel">
+                <h3><i class="fa-solid fa-chart-simple"></i> Analytics</h3>
+                <div class="stat-items">
+                    <div class="stat-card total-stats">
+                        <span class="stat-value" id="stat-total">0</span>
+                        <span class="stat-label">Total Updates</span>
+                    </div>
+                </div>
+                
+                <div class="category-breakdown">
+                    <h4>Breakdown by Type</h4>
+                    <div id="breakdown-bars">
+                        <!-- Dynamic breakdown bars will load here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Filters Panel -->
+            <div class="filter-panel">
+                <h3><i class="fa-solid fa-sliders"></i> Filter by Type</h3>
+                <div class="filter-buttons" id="type-filters">
+                    <button class="filter-btn active" data-filter="all" id="filter-all">
+                        <span class="dot all"></span> All Updates
+                    </button>
+                    <button class="filter-btn" data-filter="feature" id="filter-feature">
+                        <span class="dot feature"></span> Features
+                    </button>
+                    <button class="filter-btn" data-filter="issue" id="filter-issue">
+                        <span class="dot issue"></span> Issues
+                    </button>
+                    <button class="filter-btn" data-filter="change" id="filter-change">
+                        <span class="dot change"></span> Changes
+                    </button>
+                    <button class="filter-btn" data-filter="deprecation" id="filter-deprecation">
+                        <span class="dot deprecation"></span> Deprecations
+                    </button>
+                    <button class="filter-btn" data-filter="resolved" id="filter-resolved">
+                        <span class="dot resolved"></span> Resolved
+                    </button>
+                    <button class="filter-btn" data-filter="other" id="filter-other">
+                        <span class="dot other"></span> Announcements / Other
+                    </button>
+                </div>
+            </div>
+
+            <!-- Developer credits/footer -->
+            <div class="sidebar-footer">
+                <p>Data source: <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener">Google Cloud Feeds</a></p>
+                <p>&copy; 2026 BQ Radar</p>
+            </div>
+        </aside>
+
+        <!-- Main Content Section -->
+        <main class="main-content">
+            <!-- Header bar -->
+            <header class="main-header">
+                <div class="header-info">
+                    <span class="badge-live"><span class="ping-pulse"></span>LIVE FEED</span>
+                    <h1 class="gradient-text">Google BigQuery Release Radar</h1>
+                    <p class="subtitle">Stay updated with Google BigQuery's fast-evolving feature set.</p>
+                </div>
+                <div class="header-actions">
+                    <button id="refresh-btn" class="btn btn-primary" title="Refresh Release Notes">
+                        <i class="fa-solid fa-rotate-right" id="refresh-icon"></i>
+                        <span>Refresh</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Search and Controls panel -->
+            <section class="controls-section">
+                <div class="search-wrapper">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search release notes by keywords (e.g., 'Gemini', 'partition', 'billing')..." autocomplete="off">
+                    <button id="clear-search" class="clear-btn" style="display: none;"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="results-meta">
+                    <span id="results-count">Showing 0 updates</span>
+                </div>
+            </section>
+
+            <!-- Content Area for cards -->
+            <section class="feed-section" id="feed-container">
+                <!-- Skeleton loader shown on load/refresh -->
+                <div class="skeleton-loader" id="skeleton-loader">
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+                <!-- Release Notes cards will be inserted here dynamically -->
+                <div id="notes-list" class="notes-list"></div>
+                <!-- Empty state -->
+                <div id="empty-state" class="empty-state" style="display: none;">
+                    <i class="fa-solid fa-face-frown empty-icon"></i>
+                    <h3>No updates found</h3>
+                    <p>Try resetting filters or changing your search keywords.</p>
+                    <button id="reset-search-btn" class="btn btn-secondary">Reset Search</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Twitter/X Composer Modal -->
+    <div class="modal-backdrop" id="tweet-modal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <div class="modal-title-wrapper">
+                    <i class="fa-brands fa-x-twitter x-logo"></i>
+                    <h3>Compose Tweet</h3>
+                </div>
+                <button class="modal-close" id="close-modal-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="modal-body">
+                <p class="modal-desc">Share this BigQuery release note on X (formerly Twitter). Customize the content below before publishing.</p>
+                
+                <!-- Mock Twitter Card Preview -->
+                <div class="twitter-card-preview">
+                    <div class="twitter-avatar">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                    <div class="twitter-content">
+                        <div class="twitter-user-meta">
+                            <span class="user-display">BigQuery Radar</span>
+                            <span class="user-handle">@bq_radar</span>
+                            <span class="user-dot">&middot;</span>
+                            <span class="user-time" id="tweet-preview-time">Just now</span>
+                        </div>
+                        <div class="twitter-text-area-wrapper">
+                            <textarea id="tweet-textarea" rows="6" maxlength="280" placeholder="What's happening?"></textarea>
+                        </div>
+                        <div class="twitter-link-preview" id="twitter-link-preview">
+                            <div class="link-preview-details">
+                                <span class="preview-domain">docs.cloud.google.com</span>
+                                <span class="preview-title" id="preview-card-title">BigQuery Release Notes</span>
+                                <span class="preview-desc">Official Release notes for Google BigQuery. Learn about new features, changes, and fixed issues.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <div class="char-counter-container">
+                    <svg class="progress-ring" width="30" height="30">
+                        <circle class="progress-ring__circle-bg" stroke="#2f3336" stroke-width="2.5" fill="transparent" r="12" cx="15" cy="15"/>
+                        <circle class="progress-ring__circle" id="char-progress-circle" stroke="#1d9bf0" stroke-width="2.5" fill="transparent" r="12" cx="15" cy="15"/>
+                    </svg>
+                    <span id="char-counter" class="char-counter">280</span>
+                </div>
+                <div class="modal-buttons">
+                    <button class="btn btn-secondary" id="cancel-tweet-btn">Cancel</button>
+                    <button class="btn btn-twitter" id="submit-tweet-btn">
+                        <i class="fa-brands fa-x-twitter"></i> Post to X
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
